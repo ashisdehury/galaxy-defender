@@ -1,0 +1,1362 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaxy Defender - Infinite Universe</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#020617;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+
+#gameContainer{
+  width:100%;
+  height:100%;
+  position:relative;
+  overflow:hidden;
+  background:#020617;
+}
+
+#gameCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  touch-action:none;
+}
+
+#hud{
+  position:absolute;
+  top:10px;
+  left:10px;
+  right:10px;
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+  z-index:5;
+  pointer-events:none;
+}
+
+.stat{
+  background:rgba(5,20,50,0.85);
+  border:1px solid #168cff;
+  border-radius:9px;
+  padding:7px;
+  font-size:11px;
+  text-align:center;
+  min-width:55px;
+}
+
+.stat span{
+  display:block;
+  color:#42d9ff;
+  font-weight:bold;
+  margin-top:4px;
+}
+
+#startScreen,#gameOverScreen{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:rgba(2,6,23,0.88);
+  z-index:10;
+  text-align:center;
+  padding:20px;
+}
+
+#gameOverScreen{
+  display:none;
+}
+
+h1{
+  color:#36d9ff;
+  font-size:27px;
+  text-shadow:0 0 15px #008cff;
+  margin-bottom:15px;
+}
+
+p{
+  margin:8px;
+  color:#cbd5e1;
+}
+
+input{
+  width:220px;
+  padding:12px;
+  margin:12px;
+  border:1px solid #168cff;
+  border-radius:8px;
+  background:#07152f;
+  color:white;
+  text-align:center;
+  font-size:16px;
+}
+
+button{
+  padding:11px 17px;
+  margin:5px;
+  border:1px solid #39cfff;
+  border-radius:9px;
+  background:linear-gradient(135deg,#087cff,#062d75);
+  color:white;
+  font-weight:bold;
+  font-size:14px;
+}
+
+#controls{
+  position:absolute;
+  bottom:12px;
+  left:10px;
+  right:10px;
+  z-index:6;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  pointer-events:none;
+}
+
+#controls button{
+  pointer-events:auto;
+  background:rgba(0,80,180,0.8);
+}
+
+#bombButton{
+  background:linear-gradient(135deg,#ff7b00,#c51b00);
+  border-color:#ffb000;
+}
+
+#certificatePanel{
+  display:none;
+  position:absolute;
+  inset:0;
+  z-index:20;
+  background:#020617;
+  overflow:auto;
+  padding:20px;
+  text-align:center;
+}
+
+#certificateCanvas{
+  width:100%;
+  max-width:500px;
+  height:auto;
+  border:2px solid #38bdf8;
+  border-radius:8px;
+  margin:15px auto;
+}
+
+#closeCertificate{
+  background:#9f1239;
+}
+
+#voiceButton{
+  position:absolute;
+  right:10px;
+  top:75px;
+  z-index:7;
+  font-size:12px;
+  padding:7px 10px;
+}
+
+.hidden{
+  display:none!important;
+}
+</style>
+</head>
+
+<body>
+
+<div id="gameContainer">
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+  <div class="stat">SCORE<span id="score">0</span></div>
+  <div class="stat">LEVEL<span id="level">1</span></div>
+  <div class="stat">ZONE<span id="zone">Solar System</span></div>
+  <div class="stat">BEST<span id="best">0</span></div>
+</div>
+
+<button id="voiceButton" onclick="toggleVoice()">🔊 Voice ON</button>
+
+<div id="controls">
+  <button id="bombButton" onclick="useBomb()">💣 Bomb: 0</button>
+  <button onclick="openCertificates()">🏆 Certificates</button>
+</div>
+
+<div id="startScreen">
+  <h1>🚀 GALAXY DEFENDER</h1>
+  <p>INFINITE UNIVERSE</p>
+  <p>Enter Your Player Name</p>
+  <input id="nameInput" maxlength="20" placeholder="Your Name">
+  <button onclick="startGame()">START GAME</button>
+</div>
+
+<div id="gameOverScreen">
+  <h1>GAME OVER</h1>
+  <p>Your Score: <span id="finalScore">0</span></p>
+  <p>Your Level: <span id="finalLevel">1</span></p>
+  <button onclick="startGame()">PLAY AGAIN</button>
+  <button onclick="showStart()">HOME</button>
+</div>
+
+<div id="certificatePanel">
+  <h2>🏆 MY CERTIFICATES</h2>
+  <canvas id="certificateCanvas" width="1200" height="800"></canvas>
+  <div id="certificateList"></div>
+  <button onclick="downloadCert()">⬇ Download PNG</button>
+  <button id="closeCertificate" onclick="closeCertificates()">CLOSE</button>
+</div>
+
+</div>
+
+<script>
+    
+// ======================================
+// PART 2 - COMPLETE GAME ENGINE
+// ======================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let W = 0;
+let H = 0;
+let dpr = 1;
+
+function resizeCanvas(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  canvas.width = W*dpr;
+  canvas.height = H*dpr;
+  canvas.style.width = W+"px";
+  canvas.style.height = H+"px";
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize",resizeCanvas);
+resizeCanvas();
+
+// GAME DATA
+
+let playerName = "Player";
+let score = 0;
+let bestScore = Number(localStorage.getItem("galaxyBest") || 0);
+let level = 1;
+let running = false;
+let gameStarted = false;
+let voiceEnabled = true;
+
+let bullets = [];
+let asteroids = [];
+let blackHoles = [];
+let particles = [];
+let stars = [];
+
+let bombsAvailable = 0;
+let nextBombScore = 500;
+let lastShot = 0;
+let lastAsteroid = 0;
+let lastBlackHole = 0;
+let lastFrame = 0;
+let selectedCertificate = null;
+
+document.getElementById("best").textContent = bestScore;
+
+// PLAYER
+
+const player = {
+  x: W/2,
+  y: H*0.78,
+  width: 42,
+  height: 55,
+  speed: 0.18,
+  health: 100,
+  damageTime: 0
+};
+
+// INPUT
+
+let touchX = W/2;
+let touchY = H*0.78;
+let isTouching = false;
+
+canvas.addEventListener("touchstart",e=>{
+  e.preventDefault();
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+  isTouching = true;
+},{passive:false});
+
+canvas.addEventListener("touchmove",e=>{
+  e.preventDefault();
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+},{passive:false});
+
+canvas.addEventListener("touchend",()=>{
+  isTouching = false;
+});
+
+canvas.addEventListener("touchcancel",()=>{
+  isTouching = false;
+});
+
+canvas.addEventListener("mousedown",e=>{
+  touchX=e.clientX;
+  touchY=e.clientY;
+  isTouching=true;
+});
+
+canvas.addEventListener("mousemove",e=>{
+  if(isTouching){
+    touchX=e.clientX;
+    touchY=e.clientY;
+  }
+});
+
+window.addEventListener("mouseup",()=>{
+  isTouching=false;
+});
+
+// SPACE STARS
+
+function createStars(){
+  stars=[];
+
+  for(let i=0;i<150;i++){
+    stars.push({
+      x:Math.random()*W,
+      y:Math.random()*H,
+      r:Math.random()*1.8+0.3,
+      speed:Math.random()*0.8+0.2
+    });
+  }
+}
+
+createStars();
+
+function drawStars(){
+  for(let s of stars){
+    s.y += s.speed;
+
+    if(s.y>H){
+      s.y=0;
+      s.x=Math.random()*W;
+    }
+
+    ctx.fillStyle="rgba(255,255,255,0.8)";
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+// NEBULA BACKGROUND
+
+function drawBackground(){
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,"#101b40");
+  bg.addColorStop(0.5,"#080d25");
+  bg.addColorStop(1,"#020617");
+
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+
+  const glow=ctx.createRadialGradient(
+    W*0.3,H*0.4,10,
+    W*0.3,H*0.4,W*0.7
+  );
+
+  glow.addColorStop(0,"rgba(80,30,160,0.22)");
+  glow.addColorStop(1,"rgba(0,0,0,0)");
+
+  ctx.fillStyle=glow;
+  ctx.fillRect(0,0,W,H);
+
+  drawStars();
+
+  // PLANETS
+
+  drawPlanet(W*0.2,H*0.25,25,"#ff9d57","#8b2500");
+  drawPlanet(W*0.83,H*0.55,42,"#64c9ff","#153a9c");
+}
+
+function drawPlanet(x,y,r,c1,c2){
+  const g=ctx.createRadialGradient(
+    x-r*0.35,y-r*0.4,2,
+    x,y,r
+  );
+
+  g.addColorStop(0,c1);
+  g.addColorStop(1,c2);
+
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=g;
+  ctx.fill();
+}
+
+// PLAYER SHIP
+
+function drawPlayer(time){
+  ctx.save();
+  ctx.translate(player.x,player.y);
+
+  ctx.shadowColor="#00d9ff";
+  ctx.shadowBlur=20;
+
+  // ENGINE FLAME
+
+  const flame=12+Math.sin(time*0.025)*6;
+
+  ctx.beginPath();
+  ctx.moveTo(-7,20);
+  ctx.lineTo(0,20+flame);
+  ctx.lineTo(7,20);
+  ctx.closePath();
+
+  ctx.fillStyle="#00cfff";
+  ctx.fill();
+
+  // WINGS
+
+  ctx.beginPath();
+  ctx.moveTo(-10,0);
+  ctx.lineTo(-24,20);
+  ctx.lineTo(-10,15);
+  ctx.closePath();
+  ctx.fillStyle="#087cff";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(10,0);
+  ctx.lineTo(24,20);
+  ctx.lineTo(10,15);
+  ctx.closePath();
+  ctx.fill();
+
+  // BODY
+
+  const body=ctx.createLinearGradient(0,-28,0,25);
+  body.addColorStop(0,"#ffffff");
+  body.addColorStop(0.4,"#00d9ff");
+  body.addColorStop(1,"#0645a8");
+
+  ctx.beginPath();
+  ctx.moveTo(0,-28);
+  ctx.lineTo(13,7);
+  ctx.lineTo(10,24);
+  ctx.lineTo(0,18);
+  ctx.lineTo(-10,24);
+  ctx.lineTo(-13,7);
+  ctx.closePath();
+
+  ctx.fillStyle=body;
+  ctx.fill();
+
+  // COCKPIT
+
+  ctx.beginPath();
+  ctx.ellipse(0,-5,5,11,0,0,Math.PI*2);
+  ctx.fillStyle="#dffaff";
+  ctx.fill();
+
+  if(Date.now()-player.damageTime<200){
+    ctx.fillStyle="rgba(255,0,0,0.5)";
+    ctx.fillRect(-25,-30,50,65);
+  }
+
+  ctx.restore();
+}
+
+// MOVEMENT
+
+function updatePlayer(){
+  if(isTouching){
+    player.x += (touchX-player.x)*player.speed;
+    player.y += (touchY-player.y)*player.speed;
+  }
+
+  player.x=Math.max(25,Math.min(W-25,player.x));
+  player.y=Math.max(35,Math.min(H-35,player.y));
+}
+
+// BULLETS
+
+function shootBullet(){
+  bullets.push({
+    x:player.x,
+    y:player.y-25,
+    speed:8,
+    radius:4
+  });
+}
+
+function updateBullets(){
+  for(let b of bullets){
+    b.y-=b.speed;
+  }
+
+  bullets=bullets.filter(b=>b.y>-20);
+
+  for(let b of bullets){
+    ctx.beginPath();
+    ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);
+    ctx.fillStyle="#00f5ff";
+    ctx.shadowColor="#00f5ff";
+    ctx.shadowBlur=12;
+    ctx.fill();
+    ctx.shadowBlur=0;
+  }
+}
+
+// ASTEROIDS
+
+function createAsteroid(){
+
+  asteroids.push({
+    x:Math.random()*W,
+    y:-30,
+    r:Math.random()*13+13,
+    speed:Math.min(8,1.5+level*0.18+Math.random()*0.8),
+    rotation:Math.random()*6
+  });
+
+}
+
+function drawAsteroid(a){
+  ctx.save();
+  ctx.translate(a.x,a.y);
+  ctx.rotate(a.rotation);
+
+  ctx.beginPath();
+
+  for(let i=0;i<9;i++){
+    const angle=i*Math.PI*2/9;
+    const r=a.r*(0.8+Math.random()*0.2);
+
+    const x=Math.cos(angle)*r;
+    const y=Math.sin(angle)*r;
+
+    if(i===0)ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+
+  ctx.closePath();
+  ctx.fillStyle="#8b8178";
+  ctx.fill();
+  ctx.strokeStyle="#c0a58c";
+  ctx.lineWidth=2;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function updateAsteroids(){
+  for(let a of asteroids){
+    a.y+=a.speed;
+    a.rotation+=0.01;
+    drawAsteroid(a);
+  }
+
+  asteroids=asteroids.filter(a=>a.y<H+50);
+}
+
+// BLACK HOLES
+
+function createBlackHole(){
+  blackHoles.push({
+    x:Math.random()*W,
+    y:-50,
+    r:27,
+    speed:Math.min(10,1+level*0.2)
+  });
+}
+
+function updateBlackHoles(time){
+  for(let b of blackHoles){
+    b.y+=b.speed;
+
+    ctx.save();
+    ctx.translate(b.x,b.y);
+    ctx.rotate(time*0.001);
+
+    ctx.beginPath();
+    ctx.arc(0,0,b.r,0,Math.PI*2);
+    ctx.strokeStyle="#a855f7";
+    ctx.lineWidth=5;
+    ctx.shadowColor="#a855f7";
+    ctx.shadowBlur=15;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0,0,b.r*0.55,0,Math.PI*2);
+    ctx.fillStyle="#000000";
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  blackHoles=blackHoles.filter(b=>b.y<H+60);
+}
+
+// PARTICLES
+
+function createExplosion(x,y){
+  for(let i=0;i<15;i++){
+    particles.push({
+      x,y,
+      vx:(Math.random()-0.5)*6,
+      vy:(Math.random()-0.5)*6,
+      life:30
+    });
+  }
+}
+
+function updateParticles(){
+  for(let p of particles){
+    p.x+=p.vx;
+    p.y+=p.vy;
+    p.life--;
+
+    ctx.fillStyle="rgba(255,150,30,"+(p.life/30)+")";
+    ctx.fillRect(p.x,p.y,4,4);
+  }
+
+  particles=particles.filter(p=>p.life>0);
+}
+
+// COLLISION
+
+function distance(x1,y1,x2,y2){
+  return Math.hypot(x2-x1,y2-y1);
+}
+
+function checkCollisions(){
+
+  // BULLET VS ASTEROID
+
+  for(let i=asteroids.length-1;i>=0;i--){
+    let a=asteroids[i];
+    let destroyed=false;
+
+    for(let j=bullets.length-1;j>=0;j--){
+      let b=bullets[j];
+
+      if(distance(a.x,a.y,b.x,b.y)<a.r+5){
+        bullets.splice(j,1);
+        createExplosion(a.x,a.y);
+        asteroids.splice(i,1);
+        score+=10;
+        destroyed=true;
+        break;
+      }
+    }
+
+    if(destroyed)continue;
+
+    // PLAYER VS ASTEROID
+
+    if(distance(a.x,a.y,player.x,player.y)<a.r+18){
+      asteroids.splice(i,1);
+      damagePlayer();
+    }
+  }
+
+    // PLAYER VS BLACK HOLE
+
+  for(let i=blackHoles.length-1;i>=0;i--){
+    let b=blackHoles[i];
+
+    if(distance(b.x,b.y,player.x,player.y)<b.r+15){
+      blackHoles.splice(i,1);
+
+      score=0;
+      level=0;
+
+      speak("Warning! Your rocket is damaged!");
+
+      damagePlayer();
+    }
+  }
+}
+
+function damagePlayer(){
+  if(Date.now()-player.damageTime<1000)return;
+
+  player.damageTime=Date.now();
+  player.health-=25;
+  speak("Warning! Your rocket hit a black hole. Score and level reset to zero!");
+
+  if(player.health<=0){
+    endGame();
+  }
+}
+
+// SCORE & LEVELS
+
+function getLevel(s){
+  if(s<300)return 0;
+  return Math.floor(Math.log2(s/300))+1;
+}
+
+function getZone(s){
+  if(s<250)return "Solar System";
+  if(s<500)return "Milky Way";
+  if(s<1000)return "Andromeda";
+  if(s<2000)return "Supernova";
+  if(s<4000)return "Multiverse";
+  if(s<8000)return "Cosmic Realm";
+  return "Infinite Universe";
+}
+
+function updateHUD(){
+  level=getLevel(score);
+  saveUnlockedCertificates();
+  document.getElementById("score").textContent=score;
+  document.getElementById("level").textContent=level;
+  document.getElementById("zone").textContent=getZone(score);
+
+  if(score>bestScore){
+    bestScore=score;
+    localStorage.setItem("galaxyBest",bestScore);
+    document.getElementById("best").textContent=bestScore;
+  }
+
+  while(score>=nextBombScore){
+    bombsAvailable++;
+    nextBombScore+=500;
+    speak("Bomb unlocked!");
+  }
+
+  document.getElementById("bombButton").textContent=
+    "💣 Bomb: "+bombsAvailable;
+}
+
+// BOMB SYSTEM
+
+function useBomb(){
+  if(!running || bombsAvailable<=0)return;
+
+  bombsAvailable--;
+
+  for(let a of asteroids){
+    createExplosion(a.x,a.y);
+    score+=10;
+  }
+
+  asteroids=[];
+  blackHoles=[];
+
+  speak("Bomb activated!");
+  updateHUD();
+}
+
+// SOUND
+
+let audioContext=null;
+
+function playTone(freq,duration,type="sine"){
+  try{
+    if(!audioContext){
+      audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    }
+
+    if(audioContext.state==="suspended"){
+      audioContext.resume();
+    }
+
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+
+    oscillator.type=type;
+    oscillator.frequency.value=freq;
+    gain.gain.value=0.06;
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,audioContext.currentTime+duration
+    );
+
+    oscillator.stop(audioContext.currentTime+duration);
+
+  }catch(e){}
+}
+
+function toggleVoice(){
+  voiceEnabled=!voiceEnabled;
+
+  document.getElementById("voiceButton").textContent=
+    voiceEnabled?"🔊 Voice ON":"🔇 Voice OFF";
+
+  if(!voiceEnabled && window.speechSynthesis){
+    speechSynthesis.cancel();
+  }
+}
+
+function speak(message){
+  if(!voiceEnabled || !window.speechSynthesis)return;
+
+  speechSynthesis.cancel();
+
+  const voice=new SpeechSynthesisUtterance(message);
+  voice.rate=1.05;
+  voice.pitch=1;
+  voice.volume=0.8;
+
+  speechSynthesis.speak(voice);
+}
+
+// GAME OVER
+
+function endGame(){
+  if(!running)return;
+
+  running=false;
+
+  document.getElementById("finalScore").textContent=score;
+  document.getElementById("finalLevel").textContent=level;
+
+  document.getElementById("gameOverScreen").style.display="flex";
+
+  speak("Game over! Your final score is "+score);
+}
+
+// START GAME
+
+function startGame(){
+
+  const enteredName=
+    document.getElementById("nameInput").value.trim();
+
+  playerName=enteredName ||
+    localStorage.getItem("galaxyPlayer") ||
+    "Player";
+
+  localStorage.setItem("galaxyPlayer",playerName);
+
+  score=0;
+  level=1;
+  player.health=100;
+  player.x=W/2;
+  player.y=H*0.78;
+  player.damageTime=0;
+
+  bullets=[];
+  asteroids=[];
+  blackHoles=[];
+  particles=[];
+
+  bombsAvailable=0;
+  nextBombScore=500;
+
+  running=true;
+  gameStarted=true;
+
+  lastShot=0;
+  lastAsteroid=0;
+  lastBlackHole=0;
+
+  isTouching=false;
+
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("gameOverScreen").style.display="none";
+
+  updateHUD();
+
+  speak("Welcome to Galaxy Defender "+playerName);
+}
+
+function showStart(){
+  running=false;
+  document.getElementById("gameOverScreen").style.display="none";
+  document.getElementById("startScreen").style.display="flex";
+}
+
+// ======================================
+// PART 3 - FINAL GAME SYSTEM
+// ======================================
+
+// REFERRAL SYSTEM
+
+const urlParams = new URLSearchParams(location.search);
+
+let referredBy = urlParams.get("ref") || "";
+
+if(referredBy){
+  referredBy = referredBy.substring(0,30);
+}
+
+function getReferralLink(){
+  const name = encodeURIComponent(playerName);
+  return location.origin + location.pathname + "?ref=" + name;
+}
+
+function shareGame(){
+  const link = getReferralLink();
+
+  const message =
+    "🚀 Play Galaxy Defender - Infinite Universe!\n"+
+    "Play the game and unlock certificates!\n"+
+    link;
+
+  if(navigator.share){
+    navigator.share({
+      title:"Galaxy Defender",
+      text:message,
+      url:link
+    }).catch(()=>{});
+  }else if(navigator.clipboard){
+    navigator.clipboard.writeText(message)
+      .then(()=>alert("Referral link copied!"))
+      .catch(()=>prompt("Copy your referral link:",link));
+  }else{
+    prompt("Copy your referral link:",link);
+  }
+}
+
+
+// CERTIFICATE SYSTEM
+
+const allCertificateLevels = [];
+function getCertificateScore(certificateLevel){
+  return 300 * Math.pow(2,certificateLevel-1);
+}
+function saveUnlockedCertificates(){
+
+  for(let i=1;i<=20;i++){
+
+    if(score>=getCertificateScore(i)){
+
+      localStorage.setItem(
+        "galaxyCertUnlocked_"+i,
+        "yes"
+      );
+
+    }
+
+  }
+
+}
+for(let i=1;i<=20;i++){
+  allCertificateLevels.push(i);
+}
+
+const certificateColors = [
+  ["#00e5ff","#075985"],
+  ["#c084fc","#581c87"],
+  ["#facc15","#854d0e"],
+  ["#4ade80","#166534"],
+  ["#fb7185","#9f1239"],
+  ["#60a5fa","#1e3a8a"],
+  ["#f472b6","#831843"],
+  ["#a3e635","#365314"],
+  ["#fb923c","#7c2d12"],
+  ["#e879f9","#701a75"]
+];
+
+function getCertificateLevel(levelNumber){
+  return levelNumber;
+}
+
+function openCertificates(){
+  gamePaused = true;
+
+  document.getElementById("certificatePanel").style.display="block";
+
+  renderCertificateList();
+
+  speak("Game paused. Choose your certificate.");
+}
+
+function closeCertificates(){
+  document.getElementById("certificatePanel").style.display="none";
+
+  gamePaused = false;
+
+  speak("Game resumed. Good luck!");
+}
+
+function renderCertificateList(){
+
+  const container=document.getElementById("certificateList");
+  container.innerHTML="";
+
+  allCertificateLevels.forEach(item=>{
+
+    const unlocked=
+  localStorage.getItem("galaxyCertUnlocked_"+item)==="yes";
+    const button=document.createElement("button");
+
+    button.textContent=unlocked
+      ?"🏆 Level "+item+" Certificate"
+      :"🔒 Level "+item+" Locked";
+
+    button.style.background=unlocked
+      ?"linear-gradient(135deg,#075985,#7c3aed)"
+      :"#334155";
+
+    button.disabled=!unlocked;
+
+    if(unlocked){
+      button.onclick=()=>{
+        selectedCertificate=item;
+        drawCertificate(item);
+      };
+    }
+
+    container.appendChild(button);
+  });
+
+  const shareButton=document.createElement("button");
+  shareButton.textContent="🔗 Share Referral Link";
+  shareButton.onclick=shareGame;
+  container.appendChild(shareButton);
+}
+
+
+// CERTIFICATE DESIGN
+
+
+// CERTIFICATE COLOUR NAMES
+
+const certificateColorNames = [
+  "Cyan",
+  "Purple",
+  "Gold",
+  "Green",
+  "Pink",
+  "Blue",
+  "Rose",
+  "Lime",
+  "Orange",
+  "Magenta"
+];
+
+// STABLE CERTIFICATE ID
+
+function getCertificateID(certificateLevel){
+
+  const key =
+    "galaxyCertID_" +
+    playerName +
+    "_" +
+    certificateLevel;
+
+  let id = localStorage.getItem(key);
+
+  if(!id){
+    id = "GD-" +
+      Date.now().toString().slice(-7) +
+      Math.floor(Math.random()*100);
+
+    localStorage.setItem(key,id);
+  }
+
+  return id;
+}
+
+
+// CERTIFICATE DESIGN + AI VOICE
+
+function drawCertificate(certificateLevel){
+
+  const certCanvas =
+    document.getElementById("certificateCanvas");
+
+  const c = certCanvas.getContext("2d");
+
+  const width = 1200;
+  const height = 800;
+
+  const colorIndex =
+    (certificateLevel-1)%certificateColors.length;
+
+  const colors = certificateColors[colorIndex];
+
+  const colorName =
+    certificateColorNames[colorIndex];
+
+  const certificateID =
+    getCertificateID(certificateLevel);
+
+  // BACKGROUND
+
+  const gradient = c.createLinearGradient(
+    0,0,width,height
+  );
+
+  gradient.addColorStop(0,"#020617");
+  gradient.addColorStop(0.5,colors[1]);
+  gradient.addColorStop(1,"#020617");
+
+  c.fillStyle = gradient;
+  c.fillRect(0,0,width,height);
+
+  // BORDER
+
+  c.strokeStyle = colors[0];
+  c.lineWidth = 14;
+  c.strokeRect(25,25,width-50,height-50);
+
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 2;
+  c.strokeRect(48,48,width-96,height-96);
+
+  // STARS
+
+  for(let i=0;i<120;i++){
+
+    c.fillStyle="rgba(255,255,255,0.6)";
+
+    c.beginPath();
+
+    c.arc(
+      Math.random()*width,
+      Math.random()*height,
+      Math.random()*2+1,
+      0,
+      Math.PI*2
+    );
+
+    c.fill();
+  }
+
+  c.textAlign="center";
+
+  // TITLE
+
+  c.fillStyle=colors[0];
+  c.font="bold 65px Arial";
+  c.fillText("GALAXY DEFENDER",600,155);
+
+  c.fillStyle="#ffffff";
+  c.font="bold 48px Arial";
+  c.fillText("CERTIFICATE OF ACHIEVEMENT",600,255);
+
+  // PLAYER NAME
+
+  c.font="30px Arial";
+  c.fillText(
+    "This certificate is proudly awarded to",
+    600,335
+  );
+
+  c.fillStyle=colors[0];
+  c.font="bold 60px Arial";
+  c.fillText(playerName,600,425);
+
+  // LEVEL
+
+  c.fillStyle="#ffffff";
+  c.font="32px Arial";
+
+  c.fillText(
+    "For successfully reaching LEVEL "+certificateLevel,
+    600,500
+  );
+
+  // SCORE
+
+  c.font="27px Arial";
+  c.fillText("Score: "+score,600,565);
+
+  // DATE
+
+  c.font="24px Arial";
+  c.fillText(
+    "Date: "+new Date().toLocaleDateString(),
+    600,625
+  );
+
+  // REFERRAL
+
+  c.font="22px Arial";
+  c.fillText(
+    "Referred By: "+(referredBy || "Direct Player"),
+    600,680
+  );
+
+  // COLOUR NAME
+
+  c.fillStyle=colors[0];
+  c.font="bold 24px Arial";
+
+  c.fillText(
+    "Certificate Colour: "+colorName,
+    600,715
+  );
+
+  // CERTIFICATE ID
+
+  c.fillStyle="#ffffff";
+  c.font="bold 22px Arial";
+
+  c.fillText(
+    "Certificate ID: "+certificateID,
+    600,755
+  );
+
+  // AI VOICE ANNOUNCEMENT
+
+  speak(
+    "Congratulations "+playerName+
+    "! You have unlocked Level "+
+    certificateLevel+
+    " Certificate. Your certificate colour is "+
+    colorName+
+    ". Your Certificate ID is "+
+    certificateID+
+    ". Well done!"
+  );
+
+}
+
+
+// DOWNLOAD CERTIFICATE
+
+function downloadCert(){
+  if(!selectedCertificate){
+    alert("Please select an unlocked certificate first!");
+    return;
+  }
+
+  const certCanvas=document.getElementById("certificateCanvas");
+
+  const link=document.createElement("a");
+
+  link.download=
+    "Galaxy_Defender_Level_"+selectedCertificate+".png";
+
+  link.href=certCanvas.toDataURL("image/png");
+  link.click();
+}
+
+
+// LEVEL ANNOUNCEMENT
+
+let previousLevel=1;
+
+function checkLevelAnnouncement(){
+
+  const currentLevel=getLevel(score);
+
+  if(currentLevel>previousLevel){
+    previousLevel=currentLevel;
+
+    speak("Congratulations! Level "+currentLevel);
+  }
+}
+
+let gamePaused = false;
+// MAIN GAME LOOP
+
+function gameLoop(timestamp){
+
+  const delta=Math.min((timestamp-lastFrame)/16.67 || 1,2);
+  lastFrame=timestamp;
+
+  // BACKGROUND
+
+  drawBackground();
+
+  if(running && !gamePaused){
+
+    // PLAYER
+
+    updatePlayer();
+    drawPlayer(timestamp);
+
+    // AUTOMATIC SHOOTING
+
+    if(timestamp-lastShot>350){
+      shootBullet();
+      lastShot=timestamp;
+    }
+
+    // ASTEROID SPAWNING
+
+    const asteroidDelay=Math.max(250,1200-level*35);
+
+    if(timestamp-lastAsteroid>asteroidDelay){
+      createAsteroid();
+      lastAsteroid=timestamp;
+    }
+
+    // BLACK HOLE SPAWNING
+
+    if(timestamp-lastBlackHole>9000){
+      createBlackHole();
+      lastBlackHole=timestamp;
+    }
+
+    // GAME OBJECTS
+
+    updateBullets();
+    updateAsteroids();
+    updateBlackHoles(timestamp);
+    updateParticles();
+
+    // COLLISION
+
+    checkCollisions();
+
+    // SCORE
+
+    updateHUD();
+    checkLevelAnnouncement();
+
+    // HEALTH BAR
+
+    ctx.fillStyle="#334155";
+    ctx.fillRect(10,H-65,120,9);
+
+    ctx.fillStyle="#22c55e";
+    ctx.fillRect(10,H-65,120*(player.health/100),9);
+
+    ctx.fillStyle="#ffffff";
+    ctx.font="12px Arial";
+    ctx.fillText("HEALTH",10,H-72);
+
+  }else if(!gamePaused){
+
+  updateParticles();
+ }
+
+  requestAnimationFrame(gameLoop);
+}
+
+
+// INITIAL SETUP
+
+document.getElementById("best").textContent=bestScore;
+
+previousLevel=1;
+
+requestAnimationFrame(gameLoop);
+
+console.log("GALAXY DEFENDER - COMPLETE!");
+</script>
+</body>
+</html>
