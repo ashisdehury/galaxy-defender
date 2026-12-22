@@ -841,6 +841,9 @@ function endGame(){
   if(!running)return;
 
   running=false;
+if(typeof gtag==="function"){
+  gtag('event','game_over');
+}
 
   document.getElementById("finalScore").textContent=score;
   document.getElementById("finalLevel").textContent=level;
