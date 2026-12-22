@@ -1108,8 +1108,42 @@ function drawCertificate(certificateLevel){
 
   const colors = certificateColors[colorIndex];
 
+  const titles = [
+    "Solar System Explorer",
+    "Milky Way Explorer",
+    "Andromeda Explorer",
+    "Supernova Survivor",
+    "Multiverse Explorer",
+    "Lunar Mission",
+    "Space Station",
+    "Asteroid Belt",
+    "Black Hole Survivor",
+    "Nebula Explorer",
+    "Alien Planet",
+    "Space Colony",
+    "Ice Planet",
+    "Volcanic World",
+    "Crystal World",
+    "Ring World",
+    "Distant Galaxy",
+    "Future Space",
+    "Champion",
+    "Ultimate Universe Champion"
+  ];
+
+  const colorNames = [
+    "Cyan Blue","Purple","Gold","Green","Red",
+    "Sky Blue","Pink","Lime Green","Orange","Violet",
+    "Ocean Blue","Crimson","Royal Purple","Emerald",
+    "Golden","Silver","Turquoise","Indigo","Rose Pink",
+    "Elite White"
+  ];
+
+  const certificateTitle =
+    titles[certificateLevel-1];
+
   const colorName =
-    certificateColorNames[colorIndex];
+    colorNames[certificateLevel-1];
 
   const certificateID =
     getCertificateID(certificateLevel);
@@ -1124,24 +1158,14 @@ function drawCertificate(certificateLevel){
   gradient.addColorStop(0.5,colors[1]);
   gradient.addColorStop(1,"#020617");
 
-  c.fillStyle = gradient;
+  c.fillStyle=gradient;
   c.fillRect(0,0,width,height);
-
-  // BORDER
-
-  c.strokeStyle = colors[0];
-  c.lineWidth = 14;
-  c.strokeRect(25,25,width-50,height-50);
-
-  c.strokeStyle = "#ffffff";
-  c.lineWidth = 2;
-  c.strokeRect(48,48,width-96,height-96);
 
   // STARS
 
-  for(let i=0;i<120;i++){
+  for(let i=0;i<180;i++){
 
-    c.fillStyle="rgba(255,255,255,0.6)";
+    c.fillStyle="rgba(255,255,255,0.65)";
 
     c.beginPath();
 
@@ -1156,69 +1180,98 @@ function drawCertificate(certificateLevel){
     c.fill();
   }
 
+  // BORDER
+
+  c.strokeStyle=colors[0];
+  c.lineWidth=15;
+  c.strokeRect(20,20,width-40,height-40);
+
+  c.strokeStyle="#ffffff";
+  c.lineWidth=3;
+  c.strokeRect(42,42,width-84,height-84);
+
+  // GOLD MEDAL
+
   c.textAlign="center";
+
+  c.fillStyle="#facc15";
+  c.font="bold 100px Arial";
+  c.fillText("🏅",115,250);
+
+  c.fillStyle="#ffffff";
+  c.font="bold 45px Arial";
+  c.fillText("LEVEL "+certificateLevel,115,315);
 
   // TITLE
 
   c.fillStyle=colors[0];
   c.font="bold 65px Arial";
-  c.fillText("GALAXY DEFENDER",600,155);
+  c.fillText("GALAXY DEFENDER",650,135);
 
   c.fillStyle="#ffffff";
-  c.font="bold 48px Arial";
-  c.fillText("CERTIFICATE OF ACHIEVEMENT",600,255);
+  c.font="bold 42px Arial";
+  c.fillText("CERTIFICATE OF ACHIEVEMENT",650,205);
+
+  // CERTIFICATE TITLE
+
+  c.fillStyle=colors[0];
+  c.font="bold 36px Arial";
+  c.fillText(certificateTitle,650,275);
 
   // PLAYER NAME
 
-  c.font="30px Arial";
+  c.fillStyle="#ffffff";
+  c.font="28px Arial";
+
   c.fillText(
     "This certificate is proudly awarded to",
-    600,335
+    650,345
   );
 
   c.fillStyle=colors[0];
-  c.font="bold 60px Arial";
-  c.fillText(playerName,600,425);
+  c.font="bold 58px Arial";
 
-  // LEVEL
+  c.fillText(playerName,650,425);
+
+  // LEVEL DESCRIPTION
 
   c.fillStyle="#ffffff";
-  c.font="32px Arial";
+  c.font="bold 32px Arial";
 
   c.fillText(
     "For successfully reaching LEVEL "+certificateLevel,
-    600,500
+    650,495
   );
 
   // SCORE
 
   c.font="27px Arial";
-  c.fillText("Score: "+score,600,565);
+  c.fillText("Score: "+score,650,550);
 
   // DATE
 
   c.font="24px Arial";
   c.fillText(
     "Date: "+new Date().toLocaleDateString(),
-    600,625
+    650,600
   );
 
-  // REFERRAL
+  // REFERRAL NAME
 
-  c.font="22px Arial";
+  c.font="24px Arial";
   c.fillText(
     "Referred By: "+(referredBy || "Direct Player"),
-    600,680
+    650,645
   );
 
-  // COLOUR NAME
+  // CERTIFICATE COLOUR
 
   c.fillStyle=colors[0];
   c.font="bold 24px Arial";
 
   c.fillText(
     "Certificate Colour: "+colorName,
-    600,715
+    650,690
   );
 
   // CERTIFICATE ID
@@ -1228,23 +1281,23 @@ function drawCertificate(certificateLevel){
 
   c.fillText(
     "Certificate ID: "+certificateID,
-    600,755
+    650,740
   );
 
-  // AI VOICE ANNOUNCEMENT
+  // AI VOICE
 
   speak(
     "Congratulations "+playerName+
     "! You have unlocked Level "+
-    certificateLevel+
+    certificateLevel+" "+
+    certificateTitle+
     " Certificate. Your certificate colour is "+
     colorName+
-    ". Your Certificate ID is "+
-    certificateID+
     ". Well done!"
   );
 
 }
+
 
 
 // DOWNLOAD CERTIFICATE
